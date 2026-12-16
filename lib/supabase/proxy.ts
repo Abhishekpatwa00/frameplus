@@ -1,6 +1,17 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+const PROTECTED_PREFIXES = ['/dashboard', '/projects', '/account']
+const AUTH_ENTRY_ROUTES = ['/auth/signin', '/auth/signup']
+
+function redirectWithCookies(url: URL, supabaseResponse: NextResponse) {
+  const redirectResponse = NextResponse.redirect(url)
+  supabaseResponse.cookies.getAll().forEach((cookie) => {
+    redirectResponse.cookies.set(cookie)
+  })
+  return redirectResponse
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -15,7 +26,9 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet, headers) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          )
           supabaseResponse = NextResponse.next({
             request,
           })
@@ -33,10 +46,50 @@ export async function updateSession(request: NextRequest) {
   // Do not run code between createServerClient and
   // supabase.auth.getClaims(). A simple mistake could make it very hard to debug
   // issues with users being randomly logged out.
+  const { data } = await supabase.auth.getClaims()
+  const isAuthenticated = Boolean(data?.claims)
 
-  // IMPORTANT: If you remove getClaims() and you use server-side rendering
-  // with the Supabase client, your users may be randomly logged out.
-  await supabase.auth.getClaims()
+  const { pathname, search } = request.nextUrl
+
+  const isProtectedRoute = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )
+  const isAuthEntryRoute = AUTH_ENTRY_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  )
+
+  // 1. Block logged-out users from dashboard/workspace routes
+  if (!isAuthenticated && isProtectedRoute) {
+    const signInUrl = request.nextUrl.clone()
+    signInUrl.pathname = '/auth/signin'
+    signInUrl.searchParams.set('next', `${pathname}${search}`)
+    return redirectWithCookies(signInUrl, supabaseResponse)
+  }
+
+  // 2. Bounce logged-in users away from signin/signup straight to dashboard
+  // (Leaves /auth/callback and /auth/reset-password accessible)
+  if (isAuthenticated && isAuthEntryRoute) {
+    const dashboardUrl = request.nextUrl.clone()
+    dashboardUrl.pathname = '/dashboard'
+    dashboardUrl.search = ''
+    return redirectWithCookies(dashboardUrl, supabaseResponse)
+  }
 
   return supabaseResponse
+}
+
+export async function proxy(request: NextRequest) {
+  return updateSession(request)
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Run on all routes except static assets and images:
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico & common image extensions
+     */
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
 }
