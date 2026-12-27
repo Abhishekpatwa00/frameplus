@@ -95,7 +95,7 @@ Keep gradients soft, diffused, and rooted in lime + sky + teal:
 - **Workspace page header accent**: Faint top-edge radial fade (`h-56` to `h-64`, `opacity-50` to `opacity-55`) behind the heading only.
 - **Video timeline accent**: `bg-gradient-to-r from-[#84e600] to-sky-400` on the playhead progress bar.
 - **Brand assets**:
-  - `/logo.png`: Frame+ electric lime wordmark (`h-7` footer, `h-8` sidebar, `h-9` headers, `w-auto object-contain`).
+  - `<BrandLogo className="h-6 | h-7" />` (`components/brand-logo.tsx`): renders `/logo.png` cropped tightly to its visible wordmark bounds (`2000×2000` PNG contains large vertical padding). Always use `<BrandLogo />` instead of raw `<img src="/logo.png" />`.
   - `/icon.png`: Frame+ square app icon.
   - `/auth-wave.png` (dark) & `/auth-wave-light.png` (light): fixed bottom wave artwork on `/auth/*` (`max-h-40 w-full object-cover object-top`).
 
@@ -120,7 +120,8 @@ Motion should feel **crisp, calm, and lightweight**—no heavy animation librari
 | `.fp-stage-swap` | Version / view switch inside a container | Fade + `scale(0.985)` → `1`, `240ms var(--ease-out)` |
 | `.fp-reveal` | Below-the-fold scroll reveal | Used via `<Reveal delayMs={...}>`; sets `data-visible="true"` via `IntersectionObserver` |
 | `.fp-press` | Tactile button/icon press feedback | `active:scale(0.97)`, `150ms var(--ease-out)` |
-| `.fp-hover-lift` | Subtle card lift (e.g. project cards) | `-2px` Y lift gated behind `@media (hover: hover) and (pointer: fine)` |
+| `.fp-hover-lift` | Subtle card lift (e.g. project & video cards) | `-2px` Y lift gated behind `@media (hover: hover) and (pointer: fine)` |
+| `.fp-media-zoom` | Subtle thumbnail zoom inside `.group` cards | `scale(1.025)` gated behind `@media (hover: hover) and (pointer: fine)` |
 
 ### Hard Motion Rules
 - **Never** use `transition: all` — list explicit properties (e.g. `transition-[background-color,border-color,color,transform]`).
@@ -147,6 +148,7 @@ Consistent rounded geometry with airy hairline borders:
 
 - `app/layout.tsx` — Root layout (fonts, metadata, `<ThemeProvider>`, single `<html>`/`<body>`).
 - `app/globals.css` — Tailwind v4 `@theme inline` tokens, light/dark variables, gradient & motion classes.
+- `components/brand-logo.tsx` — Cropped Frame+ wordmark component ensuring uniform heights without header overflow.
 - `components/theme-toggle.tsx` — Accessible light/dark toggle button (`useSyncExternalStore`, zero hydration flash).
 - `components/reveal.tsx` — Zero-rerender `IntersectionObserver` scroll-reveal wrapper (`<Reveal delayMs={65}>`).
 - `components/marketing/site-header.tsx` — Sticky blurred navbar, auth-aware CTA, responsive mobile menu.
@@ -155,10 +157,9 @@ Consistent rounded geometry with airy hairline borders:
 - `app/auth/layout.tsx` — Shared frosted auth shell with ambient orbs, minimal header, and bottom wave artwork.
 - `app/auth/signin/page.tsx`, `app/auth/signup/page.tsx`, `app/auth/error/errorpage.tsx` — Auth flows preserving all Supabase actions.
 - `components/sidebar-left.tsx` — Workspace sidebar with real Frame+ navigation, recent projects list, theme toggle, user initials, and working `signOut` action.
-- `components/workspace/create-project-dialog.tsx` — Rounded pill-action modal for creating projects.
-- `components/workspace/delete-project-button.tsx` — Two-step inline delete confirmation button.
-- `app/(workspace)/dashboard/page.tsx` — Clean projects grid, inline counts, soft header gradient, empty state.
-- `app/(workspace)/projects/[projectId]/layout.tsx` & `page.tsx` — Authenticated project workspace view and empty cut stage.
+- `components/workspace/create-project-dialog.tsx` & `upload-video-dialog.tsx` — Matching frosted `rounded-3xl` modals with `bg-primary/15` icon badge, `h-9 rounded-xl` inputs, `text-xs font-medium` labels, compositor-only `scaleX` progress bar, and `rounded-full` pill footer buttons.
+- `components/workspace/delete-project-button.tsx` & `delete-video-button.tsx` — Matching two-step inline confirmation buttons (`h-8 w-8 rounded-full` idle icon → soft `bg-destructive/15 border-destructive/30` `Delete?` pill + `X` cancel + 4s auto-reset).
+- `app/(workspace)/layout.tsx`, `app/(workspace)/dashboard/page.tsx`, & `app/(workspace)/projects/[projectId]/page.tsx` — Unified workspace shell (`h-14` sticky header, `h-4 self-center` vertical separator, `max-w-6xl` canvas, inline `font-mono` stat counters, `rounded-3xl` card grid with `min-h-12` footers).
 
 ---
 

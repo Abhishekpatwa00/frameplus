@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -41,11 +42,7 @@ export function SiteHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
           className="inline-flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Frame+ home"
         >
-          <img
-            src="/logo.png"
-            alt="Frame+"
-            className="h-32 w-auto object-contain"
-          />
+          <BrandLogo className="h-7" />
         </Link>
 
         <nav

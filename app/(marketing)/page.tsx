@@ -8,6 +8,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/brand-logo";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { ReviewPreview } from "@/components/marketing/review-preview";
 import { Reveal } from "@/components/reveal";
@@ -372,11 +373,7 @@ export default async function LandingPage() {
       <footer className="border-t border-border/60 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8">
           <div className="flex items-center gap-3">
-            <img
-              src="/logo.png"
-              alt="Frame+"
-              className="h-7 w-auto object-contain"
-            />
+            <BrandLogo className="h-6" />
             <span className="text-xs text-muted-foreground">
               Frame-accurate video review
             </span>

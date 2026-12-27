@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function AuthLayout({
@@ -24,11 +25,7 @@ export default function AuthLayout({
           className="inline-flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Back to Frame+ home"
         >
-          <img
-            src="/logo.png"
-            alt="Frame+"
-            className="h-9 w-auto object-contain"
-          />
+          <BrandLogo className="h-7" />
         </Link>
         <ThemeToggle />
       </header>

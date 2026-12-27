@@ -276,6 +276,14 @@
     .fp-hover-lift:hover {
         transform: translate3d(0, -2px, 0);
     }
+
+    .group:hover .fp-media-zoom {
+        transform: scale(1.025);
+    }
+}
+
+.fp-media-zoom {
+    transition: transform 240ms var(--ease-out);
 }
 
 .fp-surface-gradient {
@@ -309,6 +317,10 @@
     }
 
     .fp-hover-lift:hover {
+        transform: none;
+    }
+
+    .group:hover .fp-media-zoom {
         transform: none;
     }
 }
