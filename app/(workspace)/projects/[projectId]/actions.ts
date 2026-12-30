@@ -58,6 +58,14 @@ export async function createVideoRecord(input: CreateVideoInput) {
 
   const thumbnailUrl = getVideoThumbnailUrl(input.publicId);
 
+  const safeFps =
+    input.fps !== null &&
+    Number.isFinite(input.fps) &&
+    input.fps > 0 &&
+    input.fps <= 240
+      ? Number(input.fps.toFixed(2))
+      : null;
+
   const { error: versionError } = await supabase.from("video_versions").insert({
     video_id: video.id,
     version_number: 1,
@@ -67,7 +75,7 @@ export async function createVideoRecord(input: CreateVideoInput) {
     duration_sec: input.durationSec,
     width: input.width,
     height: input.height,
-    fps: input.fps,
+    fps: safeFps,
     file_size_bytes: input.fileSizeBytes,
     format: input.format,
     uploaded_by: user.id,
