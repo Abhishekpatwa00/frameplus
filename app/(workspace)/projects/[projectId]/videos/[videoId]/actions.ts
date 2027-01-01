@@ -79,3 +79,87 @@ export async function createComment(input: CreateCommentInput): Promise<CommentA
   revalidatePath(`/projects/${input.projectId}/videos/${input.videoId}`)
   return { id: data.id };
 }
+
+export type ToggleResolveCommentInput = {
+  projectId: string;
+  videoId: string;
+  commentId: string;
+  nextResolved: boolean;
+};
+
+export type ToggleResolveCommentInput = {
+  projectId: string;
+  videoId: string;
+  commentId: string;
+  nextResolved: boolean;
+};
+
+export async function toggleResolveComment(
+  input: ToggleResolveCommentInput
+): Promise<CommentActionResult> {
+  if (!input.projectId || !input.videoId || !input.commentId) {
+    return { error: "Missing project, video, or comment reference." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Unauthorized" };
+  }
+
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("comments")
+    .update({
+      is_resolved: input.nextResolved,
+      resolved_by: input.nextResolved ? user.id : null,
+      resolved_at: input.nextResolved ? now : null,
+      updated_at: now,
+    })
+    .eq("id", input.commentId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/projects/${input.projectId}/videos/${input.videoId}`);
+  return {};
+}
+
+export type DeleteCommentInput = {
+  projectId: string;
+  videoId: string;
+  commentId: string;
+};
+
+export async function deleteComment(
+  input: DeleteCommentInput
+): Promise<CommentActionResult> {
+  if (!input.projectId || !input.videoId || !input.commentId) {
+    return { error: "Missing project, video, or comment reference." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Unauthorized" };
+  }
+
+  const { error } = await supabase
+    .from("comments")
+    .delete()
+    .eq("id", input.commentId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/projects/${input.projectId}/videos/${input.videoId}`);
+  return {};
+}
