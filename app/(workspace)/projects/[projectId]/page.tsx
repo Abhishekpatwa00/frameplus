@@ -55,7 +55,8 @@ export default async function ProjectPage({
   const { projectId } = await params;
   const supabase = await createClient();
 
-  const [{ data: project }, { data: videos }] = await Promise.all([
+  const [{ data: project, error: projectError }, { data: videos, error: videosError }] =
+    await Promise.all([
     supabase
       .from("projects")
       .select("id, name, description")
@@ -69,7 +70,7 @@ export default async function ProjectPage({
         title,
         status,
         created_at,
-        video_versions (
+        video_versions!video_versions_video_id_fkey (
           id,
           version_number,
           thumbnail_url,
@@ -83,9 +84,8 @@ export default async function ProjectPage({
       .order("created_at", { ascending: false }),
   ]);
 
-  if (!project) {
-    notFound();
-  }
+  if (projectError) console.error("projectError:", projectError);
+  if (videosError) console.error("videosError:", videosError);
 
   const videoList = (videos ?? []) as VideoRow[];
   const needsReviewCount = videoList.filter(
