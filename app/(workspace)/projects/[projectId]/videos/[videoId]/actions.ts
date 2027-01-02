@@ -87,12 +87,7 @@ export type ToggleResolveCommentInput = {
   nextResolved: boolean;
 };
 
-export type ToggleResolveCommentInput = {
-  projectId: string;
-  videoId: string;
-  commentId: string;
-  nextResolved: boolean;
-};
+
 
 export async function toggleResolveComment(
   input: ToggleResolveCommentInput
