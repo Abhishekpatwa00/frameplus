@@ -24,6 +24,10 @@ export function ReviewWorkspace({
   const [currentTime, setCurrentTime] = useState(0);
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
 
+  const [scrollTrigger, setScrollTrigger] = useState(0);
+
+
+
   const pauseVideo = useCallback(() => {
     const el = videoRef.current;
     if (el && !el.paused) {
@@ -31,7 +35,11 @@ export function ReviewWorkspace({
     }
   }, []);
 
-  const seekTo = useCallback((seconds: number, commentId?: string) => {
+
+  const [activeCommentIds, setActiveCommentIds] = useState<string[]>([]);
+
+
+  const seekTo = useCallback((seconds: number, commentIds?: string[]) => {
     const el = videoRef.current;
     if (!el) return;
 
@@ -42,8 +50,9 @@ export function ReviewWorkspace({
     el.currentTime = clamped;
     setCurrentTime(clamped);
 
-    if (commentId) {
-      setActiveCommentId(commentId);
+    if (commentIds && commentIds.length > 0) {
+      setActiveCommentIds(commentIds);
+      setScrollTrigger((n) => n + 1);
     }
   }, []);
 
@@ -54,9 +63,9 @@ export function ReviewWorkspace({
         version={activeVersion}
         comments={initialComments}
         currentTime={currentTime}
-        activeCommentId={activeCommentId}
+        activeCommentIds={activeCommentIds}
         onTimeChange={setCurrentTime}
-        onSelectComment={seekTo}
+        onSelectComments={seekTo}
       />
 
       <CommentPanel
@@ -66,7 +75,8 @@ export function ReviewWorkspace({
         fps={activeVersion.fps}
         currentTime={currentTime}
         comments={initialComments}
-        activeCommentId={activeCommentId}
+        activeCommentIds={activeCommentIds}
+        scrollTrigger={scrollTrigger}
         onSeek={seekTo}
         onPauseVideo={pauseVideo}
       />

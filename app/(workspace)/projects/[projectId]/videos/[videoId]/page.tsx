@@ -11,6 +11,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ReviewWorkspace } from "@/components/review/review-workspace";
+import { VideoStatusSelect } from "@/components/review/video-status-select";
 import { createClient } from "@/lib/supabase/server";
 import { STATUS_CONFIG, type VideoStatus } from "@/lib/videos";
 import type {
@@ -119,8 +120,10 @@ export default async function WatchVideoPage({
     }));
   }
 
-  const status =
-    STATUS_CONFIG[video.status as VideoStatus] ?? STATUS_CONFIG.in_progress;
+  const currentStatus: VideoStatus =
+    video.status in STATUS_CONFIG
+      ? (video.status as VideoStatus)
+      : "in_progress";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -155,21 +158,18 @@ export default async function WatchVideoPage({
           </Breadcrumb>
         </div>
 
-        {/* Version + Status Pill */}
+        {/* Version + Interactive Status Switcher */}
         <div className="flex shrink-0 items-center gap-2.5 text-xs">
           {activeVersion && (
             <span className="rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 font-mono tabular-nums text-foreground">
               v{activeVersion.version_number}
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2.5 py-1 text-muted-foreground">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: status.color }}
-              aria-hidden="true"
-            />
-            {status.label}
-          </span>
+          <VideoStatusSelect
+            projectId={project.id}
+            videoId={video.id}
+            initialStatus={currentStatus}
+          />
         </div>
       </header>
 

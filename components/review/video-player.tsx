@@ -34,9 +34,10 @@ type VideoPlayerProps = {
   version: ReviewVersion;
   comments: ReviewComment[];
   currentTime: number;
-  activeCommentId: string | null;
+
   onTimeChange: (seconds: number) => void;
-  onSelectComment: (seconds: number, commentId: string) => void;
+  activeCommentIds: string[];
+  onSelectComments: (seconds: number, commentIds: string[]) => void;
 };
 
 export function VideoPlayer({
@@ -44,9 +45,9 @@ export function VideoPlayer({
   version,
   comments,
   currentTime,
-  activeCommentId,
+  activeCommentIds,
   onTimeChange,
-  onSelectComment,
+  onSelectComments,
 }: VideoPlayerProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -216,13 +217,29 @@ export function VideoPlayer({
   const progressPercent =
     duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
-  const pinnedComments =
-    duration > 0
-      ? comments.filter(
-          (c): c is ReviewComment & { timestamp_ms: number } =>
-            c.timestamp_ms !== null
-        )
-      : [];
+
+  type PinnedComment = ReviewComment & { timestamp_ms: number };
+
+  const pinClusters = (() => {
+    if (duration <= 0) return [];
+
+    const groups = new Map<number, PinnedComment[]>();
+
+    for (const c of comments) {
+      if (c.parent_id !== null || c.timestamp_ms === null) continue;
+      const second = Math.floor(c.timestamp_ms / 1000);
+      const list = groups.get(second) ?? [];
+      list.push(c as PinnedComment);
+      groups.set(second, list);
+    }
+
+    return Array.from(groups.entries()).map(([second, group]) => ({
+      second,
+      timestampMs: group[0].timestamp_ms,
+      comments: group,
+      allResolved: group.every((c) => c.is_resolved),
+    }));
+  })();
 
   return (
     <section
@@ -303,37 +320,47 @@ export function VideoPlayer({
           />
 
           {/* Comment Pins */}
-          {pinnedComments.map((comment) => {
+          {pinClusters.map((cluster) => {
             const leftPercent = Math.min(
               100,
-              Math.max(0, (comment.timestamp_ms / 1000 / duration) * 100)
+              Math.max(0, (cluster.timestampMs / 1000 / duration) * 100)
             );
-            const isActive = comment.id === activeCommentId;
-            const preview =
-              comment.body.length > 48
-                ? `${comment.body.slice(0, 48)}...`
-                : comment.body;
+            const clusterIds = cluster.comments.map((c) => c.id);
+            const isActive = clusterIds.some((id) => activeCommentIds.includes(id));
+            const count = cluster.comments.length;
+
+            const tooltip = cluster.comments
+              .map((c) => {
+                const preview =
+                  c.body.length > 48 ? `${c.body.slice(0, 48)}...` : c.body;
+                return `${formatTimestampMs(c.timestamp_ms)} — ${preview}`;
+              })
+              .join("\n");
 
             return (
               <button
-                key={comment.id}
+                key={cluster.second}
                 type="button"
-                title={`${formatTimestampMs(comment.timestamp_ms)} — ${preview}`}
-                aria-label={`Jump to comment at ${formatTimestampMs(comment.timestamp_ms)}`}
+                title={tooltip}
+                aria-label={`Jump to ${count} comment${count > 1 ? "s" : ""} at ${formatTimestampMs(cluster.timestampMs)}`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSelectComment(comment.timestamp_ms / 1000, comment.id);
+                  onSelectComments(cluster.timestampMs / 1000, clusterIds);
                 }}
                 style={{ left: `${leftPercent}%` }}
-                className={`absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/80 transition-transform hover:scale-125 ${
+                className={`absolute top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/80 font-mono text-[9px] font-bold leading-none transition-transform hover:scale-125 ${
+                  count > 1 ? "h-4 min-w-4 px-1 text-black" : ""
+                } ${
                   isActive
-                    ? "h-3.5 w-3.5 scale-125 bg-white ring-2 ring-primary"
-                    : comment.is_resolved
-                      ? "h-2.5 w-2.5 bg-emerald-400/80"
-                      : "h-2.5 w-2.5 bg-amber-400"
+                    ? `${count > 1 ? "scale-110" : "h-3.5 w-3.5 scale-125"} bg-white text-black ring-2 ring-primary`
+                    : cluster.allResolved
+                      ? `${count > 1 ? "" : "h-2.5 w-2.5"} bg-emerald-400/90`
+                      : `${count > 1 ? "" : "h-2.5 w-2.5"} bg-amber-400`
                 }`}
-              />
+              >
+                {count > 1 ? count : null}
+              </button>
             );
           })}
         </div>

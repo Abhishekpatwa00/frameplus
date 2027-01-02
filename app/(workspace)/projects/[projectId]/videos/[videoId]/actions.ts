@@ -1,5 +1,5 @@
 "use server"
-
+import { STATUS_CONFIG, type VideoStatus } from "@/lib/videos";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 const MAX_COMMENT_LENGTH = 2000;
@@ -156,5 +156,46 @@ export async function deleteComment(
   }
 
   revalidatePath(`/projects/${input.projectId}/videos/${input.videoId}`);
+  return {};
+}
+
+export type UpdateVideoStatusInput = {
+  projectId: string;
+  videoId: string;
+  status: VideoStatus;
+};
+
+export async function updateVideoStatus(
+  input: UpdateVideoStatusInput
+): Promise<CommentActionResult> {
+  if (!input.projectId || !input.videoId) {
+    return { error: "Missing project or video reference." };
+  }
+
+  if (!(input.status in STATUS_CONFIG)) {
+    return { error: "Invalid video status." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Unauthorized" };
+  }
+
+  const { error } = await supabase
+    .from("videos")
+    .update({ status: input.status })
+    .eq("id", input.videoId)
+    .eq("project_id", input.projectId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/projects/${input.projectId}/videos/${input.videoId}`);
+  revalidatePath(`/projects/${input.projectId}`);
   return {};
 }
